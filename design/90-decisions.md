@@ -8,16 +8,17 @@ Append-only. Newest at the top. The rejected alternatives are the point — with
 - **Chosen:**
   - Reopen 4C through the Revisit line of the Stage 5 closure: a ranking method that, measured on the unchanged corpus and held-out sets, gets no-answer questions under 20% while keeping S18.4's recall conditions. The plan is [48-hybrid-retrieval.md](48-hybrid-retrieval.md), with slices S34 to S38 in `30-slices.md`.
   - Measure before building, with candidates S18 and S21 did not try: larger local embedders, a store-relative similarity margin, a lexical contradiction veto and rerankers above S21's 100 MiB limit or quantized. S34 commits a third held-out set before any of them runs. S35's gate is fixed in the plan before any run.
-  - Product slices (S36 to S38) start only after S35 passes and the owner approves the model download and the optional dependency. A failed S35 gate closes #32 with option (a), recorded as an accepted miss.
+  - Product slices (S36 to S38) start only after S35 passes. A failed S35 gate closes #32 with option (a), recorded as an accepted miss.
+  - The owner took the plan's five recommendations the same day: in-process ONNX as an optional peer dependency; a download ceiling of 150 MiB per model and 600 MiB in total, with the measured list shown before any download; PostgreSQL vectors as `bytea` scored in TypeScript, no extension; hybrid by default whenever an embedder is configured; `heldout-3.json` written in S34 and reviewed by the owner in its PR.
   - With no embedder configured, `retrieve` stays S17's lexical rule, byte for byte. The embedder is optional, so premise 6 and the brief's install-footprint and offline lines hold.
 - **Rejected:**
   - Building the retired S19 and S20 as written: their gates failed, and they would ship a ranking that misses the same target.
   - Re-running the S18 or S21 grids: measured, and the result is recorded.
   - Lowering the no-answer bar or counting fewer no-answer questions: that is option (a), not (b).
-  - A hosted embedding API as the default: it needs an account, a key and a network on every query, against the brief's install-footprint and offline lines. It stays an opt-in source, measured only if the owner provides a key.
+  - A hosted embedding API as the default: it needs an account, a key and a network on every query, against the brief's install-footprint and offline lines. The owner chose in-process ONNX, so it is not measured or built.
   - A mandatory embedder: brief premise 6.
   - LLM ranking inside `retrieve`: S26's verifier already abstains at seconds per call, and `retrieve` has a 50 ms p95 target.
-- **Revisit:** when S35 reports. A pass needs the owner's approval of the download and dependency before S36. A fail closes #32 with option (a) and retires S36 to S38 unbuilt.
+- **Revisit:** when S35 reports. A pass leads to S36, which reports the optional dependency's installed size before it ships. A fail closes #32 with option (a) and retires S36 to S38 unbuilt.
 
 ## 2026-12-10 — retrieve counts the query's distinct stems, not its distinct word forms
 

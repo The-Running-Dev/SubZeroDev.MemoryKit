@@ -1,8 +1,8 @@
 # Hybrid retrieval (4C): reopened for the no-answer target
 
-Plan only, for review. It changes no code, no contract and no earlier decision, downloads no
-model and adds no dependency. Owner decision, 2026-12-11: [issue #32](https://github.com/The-Running-Dev/SubZeroDev.MemoryKit/issues/32),
-option (b). Slices S34 to S38 are in [30-slices.md](30-slices.md); the decision is the
+Plan only. It changes no code, no contract and no earlier decision, downloads no model and adds
+no dependency. Owner decision, 2026-12-11: [issue #32](https://github.com/The-Running-Dev/SubZeroDev.MemoryKit/issues/32),
+option (b), and the five recommended choices at the end of this file. Slices S34 to S38 are in [30-slices.md](30-slices.md); the decision is the
 2026-12-11 entry in [90-decisions.md](90-decisions.md).
 
 ## The problem, from the recorded runs
@@ -79,8 +79,8 @@ configuration is added after `heldout-3.json` is scored.
 - **Embedders.** MiniLM and bge-small again only as reference rows. Up to four larger English
   models available as ONNX for `@huggingface/transformers`, for example `bge-base-en-v1.5`,
   `gte-base`, `snowflake-arctic-embed-m` or `nomic-embed-text-v1.5`. Each is pinned by
-  revision, and its size is measured, not assumed. The list and sizes go to the owner before any
-  download.
+  revision, and its size is measured, not assumed. Only models within 150 MiB on disk each and
+  600 MiB in total are downloaded, and the list with sizes goes to the owner before any download.
 - **Store-relative margin.** S18 used an absolute cosine floor. This scores a memory by how far
   its similarity stands above the query's own background: the cosine minus the mean of that
   query's similarities at ranks 11 to 50 in the store, on a fixed grid. A question nothing
@@ -92,27 +92,27 @@ configuration is added after `heldout-3.json` is scored.
   word the store does not know never vetoes, so paraphrases that use new words are not hurt.
 - **Rerankers beyond S21's limit.** S21 excluded models over 100 MiB fp32 and quantized models.
   `bge-reranker-base` (1,061 MiB fp32) quantized, and `mxbai-rerank-xsmall-v1` (271 MiB fp32)
-  fp32 or quantized, at S21's thresholds, if the owner's size ceiling allows them.
+  quantized, at S21's thresholds, each only if its measured size is within the 150 MiB ceiling.
 - **Combinations:** margin + veto; veto + reranker; margin + veto + reranker.
 
-A hosted embedding API is not measured unless the owner supplies a key (choice 1).
+A hosted embedding API is not measured: the owner chose in-process ONNX (decision 1).
 
 ## Embedding source
 
-| Option                               | What it is                                                                                                                            | Install and runtime                                                                                                                                                                                                                                | Offline                       | Privacy                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------ |
-| **A. In-process ONNX (recommended)** | `@huggingface/transformers` behind an `Embedder` port, on its own package export, as an optional peer dependency                      | The eval lock pins 4.3.2 with 69 packages, including `onnxruntime-node` and `sharp` with per-platform native binaries. Model weights are separate: MiniLM 86.9 MiB, bge-small 127.6 MiB fp32. Cold start 537 to 716 ms; query 4 to 9 ms p50 (S18). | Yes, from a local model cache | Content never leaves the process     |
-| A2. ONNX Runtime directly            | `onnxruntime-node` and `@huggingface/tokenizers` without the transformers package                                                     | Fewer packages and no `sharp`; MemoryKit owns pooling and normalisation code                                                                                                                                                                       | Yes                           | Same as A                            |
-| B. Local runtime                     | The existing `providers-command` port (`CommandEmbeddings`), or an HTTP adapter, to a model server the owner runs (Ollama, llama.cpp) | No npm dependency; a separate process the owner installs and keeps running; per-call spawn cost for the command form                                                                                                                               | Yes                           | Content stays on the machine         |
-| C. Hosted API                        | An embeddings endpoint of a hosted provider                                                                                           | No local weights; an account, a key, cost per call, network on every query and every write                                                                                                                                                         | No                            | Memory content goes to a third party |
+| Option                          | What it is                                                                                                                            | Install and runtime                                                                                                                                                                                                                                | Offline                       | Privacy                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------ |
+| **A. In-process ONNX (chosen)** | `@huggingface/transformers` behind an `Embedder` port, on its own package export, as an optional peer dependency                      | The eval lock pins 4.3.2 with 69 packages, including `onnxruntime-node` and `sharp` with per-platform native binaries. Model weights are separate: MiniLM 86.9 MiB, bge-small 127.6 MiB fp32. Cold start 537 to 716 ms; query 4 to 9 ms p50 (S18). | Yes, from a local model cache | Content never leaves the process     |
+| A2. ONNX Runtime directly       | `onnxruntime-node` and `@huggingface/tokenizers` without the transformers package                                                     | Fewer packages and no `sharp`; MemoryKit owns pooling and normalisation code                                                                                                                                                                       | Yes                           | Same as A                            |
+| B. Local runtime                | The existing `providers-command` port (`CommandEmbeddings`), or an HTTP adapter, to a model server the owner runs (Ollama, llama.cpp) | No npm dependency; a separate process the owner installs and keeps running; per-call spawn cost for the command form                                                                                                                               | Yes                           | Content stays on the machine         |
+| C. Hosted API                   | An embeddings endpoint of a hosted provider                                                                                           | No local weights; an account, a key, cost per call, network on every query and every write                                                                                                                                                         | No                            | Memory content goes to a third party |
 
-Recommendation: A for S35, because S18 and S21 already run there. S36 chooses between A and A2
-from the installed size it measures. B works through the same `Embedder` port at little extra
-cost. C is not built unless the owner asks.
+Chosen (2026-12-11): A for S35, because S18 and S21 already run there. S36 chooses between A and
+A2 from the installed size it measures; both are in-process ONNX. B works through the same
+`Embedder` port at little extra cost. C is not built.
 
 ## Vector storage
 
-**SQLite (recommended design).** Schema 5 adds `memory_vectors(memory_id, model, revision, dims,
+**SQLite.** Schema 5 adds `memory_vectors(memory_id, model, revision, dims,
 vector BLOB)` to the store's own database: float32 little-endian, primary key
 `(memory_id, model)`, deleted with the memory in the same transaction as a purge. Similarity is
 exact cosine in TypeScript over a resident `Float32Array` of current vectors, loaded lazily when
@@ -129,11 +129,11 @@ dependency for a size the targets do not require).
 **PostgreSQL.** Its `retrieve` is already not S17's rule: it ranks in TypeScript with plural
 folding and score 0 (limitation `lexical-plural-ranking`). So SQLite's results do not transfer.
 
-| Option               | Storage                                                       | Search                                        | Needs                                                                          |
-| -------------------- | ------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| **P1 (recommended)** | `bytea` table in the store's database, same columns as SQLite | Exact cosine in TypeScript, as SQLite         | Nothing new                                                                    |
-| P2                   | `pgvector` `vector(n)` column, HNSW index                     | In the database, approximate                  | The extension installed, with the privileges for it; not on every managed host |
-| P3                   | none                                                          | lexical only; no `retrieve.hybrid` capability | Nothing; hybrid is SQLite-only                                                 |
+| Option          | Storage                                                       | Search                                        | Needs                                                                          |
+| --------------- | ------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| **P1 (chosen)** | `bytea` table in the store's database, same columns as SQLite | Exact cosine in TypeScript, as SQLite         | Nothing new                                                                    |
+| P2              | `pgvector` `vector(n)` column, HNSW index                     | In the database, approximate                  | The extension installed, with the privileges for it; not on every managed host |
+| P3              | none                                                          | lexical only; no `retrieve.hybrid` capability | Nothing; hybrid is SQLite-only                                                 |
 
 P1 declares `retrieve.hybrid` only if the S35 rule, run against PostgreSQL, meets the same bars
 on all four sets. Otherwise PostgreSQL stays P3 and the limitation is recorded.
@@ -148,7 +148,8 @@ whose revision is not the record's is ignored, and the memory is still a lexical
 
 ## Hybrid scoring
 
-With an embedder configured and loaded, `retrieve`:
+Hybrid is the default whenever an embedder is configured: configuring one is the opt-in
+(decision 4). With an embedder configured and loaded, `retrieve`:
 
 1. applies the same scope, state, kind, metadata and permission filters as today;
 2. builds the lexical list under S35's chosen lexical rule, and the vector list from current
@@ -165,9 +166,9 @@ The S17 rule is untouched for the lexical-only path.
 The signature and every current field stay. S37 adds, and only then (the 2026-10-28 closure
 removed signatures nothing implemented, and this plan does not put them back early):
 
-- `RetrieveResult.ranking: { method: 'lexical' | 'hybrid'; reason?: 'no_embedder' |
-'embedder_unavailable' | 'query_timeout' }`. The reason says why a hybrid-capable store
-  answered lexically.
+- `RetrieveResult.ranking`: `{ method: 'lexical' | 'hybrid'; reason?: ... }`, where the reason
+  is `no_embedder`, `embedder_unavailable` or `query_timeout` and says why the store answered
+  lexically.
 - `match.score`: the fused RRF score in hybrid results, the BM25 rank in lexical ones; still
   comparable within one result only.
 - `match.terms`: the query words the memory matched lexically. It can be empty when the vector
@@ -198,20 +199,24 @@ model.
 
 ## Stop rules
 
-- No product code before S35 passes and the owner approves the model download and the optional
-  dependency.
+- No product code before S35 passes. No download before the owner sees the model list with its
+  measured sizes (S35.1). The optional dependency is approved in principle (decision 1); S36
+  reports its installed size before it ships.
 - No change to the bars, the held-out sets or the grid after any held-out score is seen.
 - A failed S35 gate closes #32 with option (a): a 90-decisions entry records the miss as
   accepted, and S36 to S38 are retired unbuilt. A third round needs a new owner decision.
 
-## Choices for the owner
+## Owner decisions (2026-12-11)
 
-1. **Embedding source:** A in-process ONNX (recommended), A2, B local runtime or C hosted API.
-2. **Model size ceiling for S35 downloads:** S21 used 100 MiB fp32. Recommended: 150 MiB per
-   model on disk and 600 MiB in total, which admits quantized larger rerankers; the exact list
-   with measured sizes comes back before any download.
-3. **PostgreSQL:** P1 exact in TypeScript (recommended), P2 `pgvector`, or P3 lexical only.
-4. **Default:** hybrid whenever an embedder is configured (recommended; configuring one is the
-   opt-in), or hybrid only when a query asks for it.
+The owner took every recommendation:
+
+1. **Embedding source:** in-process ONNX, option A (or A2 if S36 measures it smaller), as an
+   optional peer dependency on its own export. No local-runtime adapter and no hosted API now.
+2. **Model size ceiling for S35:** 150 MiB per model on disk and 600 MiB in total. Quantized
+   `mxbai-rerank-xsmall-v1` and the larger embedders are measured if they fit;
+   `bge-reranker-base` only if its quantized size does. The exact list with measured sizes still
+   goes to the owner before any download.
+3. **PostgreSQL:** P1, `bytea` vectors scored exactly in TypeScript, no extension.
+4. **Default:** hybrid whenever an embedder is configured.
 5. **`heldout-3.json`:** written in S34 and reviewed by the owner in its PR before any candidate
-   runs (recommended), or written by the owner.
+   runs.
