@@ -2,6 +2,15 @@
 
 Append-only. Newest at the top. The rejected alternatives are the point — without them, every future session relitigates the same choice.
 
+## 2026-12-10 — retrieve counts the query's distinct stems, not its distinct word forms
+
+- **Context:** issue #33, from the review of #31. `retrieve` de-duplicated the query's words by lower-cased surface form, so `cache caches` was two words towards the half-share rule that one memory word satisfies. `20-contract.md` says "the query's distinct words".
+- **Chosen:** de-duplicate by the tokens each word becomes under `memories_stem`'s own tokenizer (`porter unicode61 remove_diacritics 2`), read from an in-memory FTS5 table with that tokenizer, keeping the first form in query order. Stopwords are dropped before de-duplication, so a stopword cannot take the place of a content word with the same stem. "Distinct words" in the contract now means distinct stems. The S17.2 comparison was rerun: every quality figure on the corpus, the held-out queries and the rule table is unchanged, and the chosen rule stays.
+- **Rejected:**
+  - A Porter stemmer in TypeScript: it could drift from SQLite's tokenizer, and the index is what decides a match.
+  - Keeping surface-form de-duplication: a query that repeats one word in several forms could keep a memory holding none of its other words.
+- **Revisit:** if `memories_stem`'s tokenizer changes, `STEM_TOKENIZER` in `src/storage-sqlite/index.ts` changes with it.
+
 ## 2026-11-13 — Stage 5 re-plan closed: S33 retired, daily automatic recall stays opt-in
 
 - **Context:** S30 excluded Codex (`gpt-6-sol` unmeasured, `gpt-6.1-sol` unavailable) and left resident Qwen 2.5 7B. S31 found no local candidate source that keeps every record the expansion call finds. S32 found one read passes 49 of 58 (gate 52) at cold p95 13,186 ms (limit 10,000 ms).

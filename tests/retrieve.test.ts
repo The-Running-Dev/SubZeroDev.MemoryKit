@@ -15,7 +15,12 @@ import {
 } from '../src/model/index.ts';
 import { DATABASE_FILE, initStore, openStore } from '../src/sdk/index.ts';
 import { MemoryService } from '../src/service/index.ts';
-import { SqliteStorage } from '../src/storage-sqlite/index.ts';
+import {
+  RETRIEVE_RULE,
+  SqliteStorage,
+  Stemmer,
+  retrieveTerms,
+} from '../src/storage-sqlite/index.ts';
 import { tempDir } from './helpers.ts';
 
 type Client = Awaited<ReturnType<typeof openStore>>;
@@ -310,6 +315,55 @@ describe('S17 stemmed index', () => {
         page.items.map((item) => item.id)
       );
       assert.deepEqual(paged, whole);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('S17.2 a full page whose next row is below the cut has no cursor', async () => {
+    const { client } = await newStore();
+    try {
+      for (let i = 0; i < 2; i++) {
+        await client.create({ namespace: 'demo', kind: 'note', content: `lighthouse beacon ${i}` });
+        await client.create({
+          namespace: 'demo',
+          kind: 'note',
+          content: `lighthouse ${'filler '.repeat(300)}${i}`,
+        });
+      }
+      const page = await client.retrieve({ text: 'lighthouse beacon', limit: 2 });
+      assert.equal(page.items.length, 2);
+      assert.equal(page.completeness, 'complete');
+      assert.equal(page.nextCursor, null);
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('S17.2 word forms of one stem count once towards the share', async () => {
+    const stemmer = new Stemmer(new DatabaseSync(':memory:'));
+    try {
+      assert.deepEqual(retrieveTerms('cache caches Caching beacon', RETRIEVE_RULE, stemmer), [
+        'cache',
+        'beacon',
+      ]);
+      assert.deepEqual(retrieveTerms('the beacon-lights beacon lights', RETRIEVE_RULE, stemmer), [
+        'beacon-lights',
+        'beacon',
+        'lights',
+      ]);
+    } finally {
+      stemmer.close();
+    }
+    const { client } = await newStore();
+    try {
+      await client.create({ namespace: 'demo', kind: 'note', content: 'the cache was warm' });
+      // Three stems, so a memory needs two of them; `cache` alone is one, however many forms
+      // of it the query repeats.
+      const result = await client.retrieve({ text: 'cache caches beacon lighthouse' });
+      assert.deepEqual(result.items, []);
+      const held = await client.retrieve({ text: 'cache caches beacon' });
+      assert.equal(held.items.length, 1);
     } finally {
       await client.close();
     }

@@ -217,20 +217,66 @@ const STOPWORDS = new Set(
   ).split(' ')
 );
 
-// The distinct words retrieve matches, in query order.
-export function retrieveTerms(text: string, rule: RetrieveRule): string[] {
-  const seen = new Set<string>();
-  const terms = searchTerms(text).filter((term) => {
-    const folded = term.toLowerCase();
-    if (seen.has(folded)) return false;
-    seen.add(folded);
-    return true;
-  });
-  if (!rule.stopwords) return terms;
+// memories_stem's tokenizer, from schema 4.
+const STEM_TOKENIZER = 'porter unicode61 remove_diacritics 2';
+
+// The tokens each word becomes under memories_stem's tokenizer, joined by spaces: read from an
+// in-memory FTS5 table with the same tokenizer through its fts5vocab instance table, so they
+// follow the index exactly. Words with the same tokens match the same rows.
+export class Stemmer {
+  private readonly db: DatabaseSync;
+  private readonly insert;
+  private readonly tokens;
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+    db.exec(
+      `CREATE VIRTUAL TABLE words USING fts5(word, tokenize = '${STEM_TOKENIZER}');` +
+        "CREATE VIRTUAL TABLE tokens USING fts5vocab(words, 'instance');"
+    );
+    this.insert = db.prepare('INSERT INTO words (rowid, word) VALUES (?, ?)');
+    this.tokens = db.prepare('SELECT doc, term FROM tokens ORDER BY doc, offset');
+  }
+
+  // The words are written in a transaction that is rolled back, so the table stays empty.
+  stems(words: string[]): string[] {
+    this.db.exec('BEGIN');
+    try {
+      words.forEach((word, i) => this.insert.run(i + 1, word));
+      const stems = words.map((): string[] => []);
+      for (const row of this.tokens.all() as Row[]) {
+        stems[Number(row.doc) - 1]!.push(String(row.term));
+      }
+      return stems.map((tokens) => tokens.join(' '));
+    } finally {
+      this.db.exec('ROLLBACK');
+    }
+  }
+
+  close(): void {
+    this.db.close();
+  }
+}
+
+// The words retrieve matches, in query order, one per stem: word forms the stemmer folds
+// together, such as `cache` and `caches`, count once towards the share.
+export function retrieveTerms(text: string, rule: RetrieveRule, stemmer: Stemmer): string[] {
+  const distinct = (words: string[]) => {
+    const stems = stemmer.stems(words);
+    const seen = new Set<string>();
+    return words.filter((word, i) => {
+      const stem = stems[i] || word.toLowerCase();
+      if (seen.has(stem)) return false;
+      seen.add(stem);
+      return true;
+    });
+  };
+  const terms = searchTerms(text);
+  if (!rule.stopwords) return distinct(terms);
   const content = terms.filter(
     (term) => !STOPWORDS.has(term.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''))
   );
-  return content.length > 0 ? content : terms;
+  return distinct(content.length > 0 ? content : terms);
 }
 
 // A cursor holds the last row a page examined, as its sort key and id, and the fingerprint of
@@ -451,6 +497,7 @@ export class SqliteStorage implements StorageProvider, TokenStore {
   private readonly scanBudget: number;
   private readonly retrieveRule: RetrieveRule;
   private db: DatabaseSync | null = null;
+  private stemmer: Stemmer | null = null;
   private tail: Promise<unknown> = Promise.resolve();
 
   constructor(opts: SqliteStorageOptions) {
@@ -487,6 +534,7 @@ export class SqliteStorage implements StorageProvider, TokenStore {
       db.close();
       throw storageError(error, this.busyTimeoutMs, 'not_a_store');
     }
+    this.stemmer = new Stemmer(new DatabaseSync(':memory:'));
     this.db = db;
   }
 
@@ -494,6 +542,8 @@ export class SqliteStorage implements StorageProvider, TokenStore {
     await this.exclusive(async () => {
       this.db?.close();
       this.db = null;
+      this.stemmer?.close();
+      this.stemmer = null;
     });
   }
 
@@ -755,7 +805,7 @@ export class SqliteStorage implements StorageProvider, TokenStore {
   retrieve(query: StorageRetrieve): Promise<RetrieveResult> {
     return this.read((db) => {
       const rule = this.retrieveRule;
-      const terms = retrieveTerms(query.text, rule);
+      const terms = retrieveTerms(query.text, rule, this.stemmer!);
       const least = Math.min(terms.length, Math.max(1, Math.ceil(rule.minShare * terms.length)));
       const matching: Matching = { table: 'memories_stem', any: true, terms, least };
       const locate = db.prepare(
@@ -776,10 +826,12 @@ export class SqliteStorage implements StorageProvider, TokenStore {
       const carry: { best?: number } = {};
       const items: RetrievedItem[] = [];
       let used = ENVELOPE_BYTES;
+      // The cut is checked before the limit, so a full page whose next row is below the cut
+      // ends without a cursor instead of leading to an empty page.
       const take = (row: Row, text: string | null): boolean | 'end' => {
-        if (items.length === query.limit) return false;
         const score = -Number(row.rank);
         if (carry.best !== undefined && score < rule.cut * carry.best) return 'end';
+        if (items.length === query.limit) return false;
         const rowid = Number(row.fts_rowid);
         const matched = holds(row, rowid);
         const id = String(row.id);
