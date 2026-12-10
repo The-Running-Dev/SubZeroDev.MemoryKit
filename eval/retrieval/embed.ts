@@ -33,6 +33,7 @@ import {
   type QueryLists,
 } from './fusion.ts';
 import {
+  HELDOUT_2_FILE,
   TOP,
   buildStore,
   byCategory,
@@ -53,7 +54,7 @@ import {
   type Timing,
 } from './harness.ts';
 
-export const HELDOUT_2_FILE = new URL('heldout-2.json', import.meta.url);
+export { HELDOUT_2_FILE };
 const EMBEDDER = new URL('../embed/embedder.ts', import.meta.url);
 const COLD = fileURLToPath(new URL('../embed/cold.ts', import.meta.url));
 const SEARCH_PAGE = 100;

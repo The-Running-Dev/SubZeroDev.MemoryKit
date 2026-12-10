@@ -387,7 +387,7 @@ Acceptance:
 Out of scope: publication, personal ingestion, global installation cutover.
 
 ## S34 — A third held-out set, written before any 4C candidate runs
-Status: todo
+Status: done
 Delivers: a clean confirmation set for S35 ([design](48-hybrid-retrieval.md)). `heldout.json` and `heldout-2.json` were reported in S18 and S21, and S35's candidates were shaped by their failures, so they no longer confirm on their own.
 Touches: eval (`eval/retrieval/heldout-3.json`, S17 lexical baseline on it); no product code
 Depends on: S17

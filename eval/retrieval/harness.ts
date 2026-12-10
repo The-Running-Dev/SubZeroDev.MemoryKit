@@ -30,6 +30,9 @@ import { RETRIEVE_RULE, type RetrieveRule } from '../../src/storage-sqlite/index
 
 export const CORPUS_FILE = new URL('corpus.json', import.meta.url);
 export const HELDOUT_FILE = new URL('heldout.json', import.meta.url);
+export const HELDOUT_2_FILE = new URL('heldout-2.json', import.meta.url);
+// Written in S34 before any 4C candidate ran; only lexical retrieve is scored on it (sets.ts).
+export const HELDOUT_3_FILE = new URL('heldout-3.json', import.meta.url);
 
 const NO_HISTORY = { provider: 'none' } as const;
 export const TOP = 10;

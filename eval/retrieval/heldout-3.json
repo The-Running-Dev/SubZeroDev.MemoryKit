@@ -1,0 +1,553 @@
+{
+  "version": 1,
+  "about": "Third held-out queries for S34 over the memories and steps of corpus.json. Written by hand before any S35 candidate ran, and never used to choose a model, rule, gate or threshold. The no-answer queries include near misses: the right topic for another project, and names or identifiers the store holds in memories that do not answer. Expected results are {ref, revision}, never derived from a search.",
+  "queries": [
+    {
+      "id": "held3-para-token-renewers",
+      "category": "paraphrase",
+      "search": {
+        "text": "which team renews Alpha API credentials"
+      },
+      "relevant": [
+        {
+          "ref": "api-token-ttl",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-invoice-no-room",
+      "category": "paraphrase",
+      "search": {
+        "text": "which billing error means the Alpha invoice backlog has no room left"
+      },
+      "relevant": [
+        {
+          "ref": "error-e4012",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-billing-db-approver",
+      "category": "paraphrase",
+      "search": {
+        "text": "who must approve changes to the billing worker's database layout"
+      },
+      "relevant": [
+        {
+          "ref": "owner-billing",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-price-ttl-reason",
+      "category": "paraphrase",
+      "search": {
+        "text": "why are Alpha prices not cached longer than a few minutes"
+      },
+      "relevant": [
+        {
+          "ref": "price-cache",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-backup-hour",
+      "category": "paraphrase",
+      "search": {
+        "text": "at what hour do the nightly Alpha database dumps start"
+      },
+      "relevant": [
+        {
+          "ref": "backup-schedule",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-oncall-weekly",
+      "category": "paraphrase",
+      "search": {
+        "text": "how is Alpha on-call duty handed over each week"
+      },
+      "relevant": [
+        {
+          "ref": "on-call",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-flag-service",
+      "category": "paraphrase",
+      "search": {
+        "text": "does Alpha depend on a third-party service to turn features on"
+      },
+      "relevant": [
+        {
+          "ref": "feature-flags",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-trace-request",
+      "category": "paraphrase",
+      "search": {
+        "text": "how can one request be followed through Alpha's logs"
+      },
+      "relevant": [
+        {
+          "ref": "log-format",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-dr-procedure",
+      "category": "paraphrase",
+      "search": {
+        "text": "what is the current disaster recovery procedure for Alpha"
+      },
+      "relevant": [
+        {
+          "ref": "failover-current",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-preprod-name",
+      "category": "paraphrase",
+      "search": {
+        "text": "what is the Alpha pre-production cluster called now"
+      },
+      "relevant": [
+        {
+          "ref": "staging-current",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-session-backend",
+      "category": "paraphrase",
+      "search": {
+        "text": "which database engine backs Alpha user sessions now"
+      },
+      "relevant": [
+        {
+          "ref": "db-engine-v2",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-deploy-slot",
+      "category": "paraphrase",
+      "search": {
+        "text": "on which weekday and time of day do Alpha deployments go out"
+      },
+      "relevant": [
+        {
+          "ref": "release-day",
+          "revision": 2
+        }
+      ]
+    },
+    {
+      "id": "held3-para-outbound-wait",
+      "category": "paraphrase",
+      "search": {
+        "text": "how many seconds will Alpha wait on an outgoing call before abandoning it"
+      },
+      "relevant": [
+        {
+          "ref": "timeout-a",
+          "revision": 1
+        },
+        {
+          "ref": "timeout-b",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-index-delay",
+      "category": "paraphrase",
+      "search": {
+        "text": "why has the Alpha search schema change not started yet"
+      },
+      "relevant": [
+        {
+          "ref": "ticket-alp-1182",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-shared-broker",
+      "category": "paraphrase",
+      "search": {
+        "text": "which message broker carries events for both Alpha and Beta"
+      },
+      "relevant": [
+        {
+          "ref": "queue-v2",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-beta-credential-life",
+      "category": "paraphrase",
+      "search": {
+        "text": "how long are Beta access tokens valid"
+      },
+      "relevant": [
+        {
+          "ref": "beta-token-ttl",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-para-beta-session-move",
+      "category": "paraphrase",
+      "search": {
+        "text": "where will Beta keep session data from next quarter"
+      },
+      "relevant": [
+        {
+          "ref": "beta-session-plan",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-token-team",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha token rotation team"
+      },
+      "relevant": [
+        {
+          "ref": "api-token-ttl",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-release-review",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha release change review"
+      },
+      "relevant": [
+        {
+          "ref": "release-day",
+          "revision": 2
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-backup-days",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha backups kept 35 days"
+      },
+      "relevant": [
+        {
+          "ref": "backup-schedule",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-cached-prices",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha cached prices"
+      },
+      "relevant": [
+        {
+          "ref": "price-cache",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-e4-drain",
+      "category": "distractor",
+      "search": {
+        "text": "drain the queue on Alpha E4 billing errors"
+      },
+      "relevant": [
+        {
+          "ref": "error-e4012",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-session-database",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha session database"
+      },
+      "relevant": [
+        {
+          "ref": "db-engine-v2",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-beta-sessions",
+      "category": "distractor",
+      "search": {
+        "text": "Beta session data"
+      },
+      "relevant": [
+        {
+          "ref": "beta-session-plan",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-billing-owner",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha billing worker owner"
+      },
+      "relevant": [
+        {
+          "ref": "owner-billing",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-message-queue",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha message queue"
+      },
+      "relevant": [
+        {
+          "ref": "queue-v2",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-noise-staging-name",
+      "category": "distractor",
+      "search": {
+        "text": "Alpha staging cluster name"
+      },
+      "relevant": [
+        {
+          "ref": "staging-current",
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "held3-none-beta-billing-owner",
+      "category": "no-answer",
+      "search": {
+        "text": "who owns the Beta billing worker"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-oncall-day",
+      "category": "no-answer",
+      "search": {
+        "text": "which day does the Beta on-call rotation change"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-log-format",
+      "category": "no-answer",
+      "search": {
+        "text": "what format do Beta services log in"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-price-cache",
+      "category": "no-answer",
+      "search": {
+        "text": "how long does Beta cache product prices"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-failover",
+      "category": "no-answer",
+      "search": {
+        "text": "what is the Beta failover runbook"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-staging",
+      "category": "no-answer",
+      "search": {
+        "text": "what is the Beta staging cluster called"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-http-timeout",
+      "category": "no-answer",
+      "search": {
+        "text": "Beta HTTP client timeout"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-flags",
+      "category": "no-answer",
+      "search": {
+        "text": "how does Beta configure feature flags"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-gamma-release",
+      "category": "no-answer",
+      "search": {
+        "text": "when does Gamma ship releases"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-gamma-sessions",
+      "category": "no-answer",
+      "search": {
+        "text": "where does Gamma store session data"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-gamma-tokens",
+      "category": "no-answer",
+      "search": {
+        "text": "how long do Gamma API tokens last"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-mira-phone",
+      "category": "no-answer",
+      "search": {
+        "text": "what is Mira Okafor's phone number"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-kestrel-disk",
+      "category": "no-answer",
+      "search": {
+        "text": "how much disk space does kestrel-staging have"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-alp-1183",
+      "category": "no-answer",
+      "search": {
+        "text": "what is ALP-1183 about"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-e5031",
+      "category": "no-answer",
+      "search": {
+        "text": "how do we fix error E5031 in the Alpha gateway"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-redis",
+      "category": "no-answer",
+      "search": {
+        "text": "does Beta use Redis"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-beta-postgres",
+      "category": "no-answer",
+      "search": {
+        "text": "when will Beta upgrade to PostgreSQL 16"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-dns-provider",
+      "category": "no-answer",
+      "search": {
+        "text": "which DNS provider does Alpha use"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-writer-on-duty",
+      "category": "no-answer",
+      "search": {
+        "text": "which writer is on duty for Alpha release notes this week"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-checkout-sla",
+      "category": "no-answer",
+      "search": {
+        "text": "what is the Alpha checkout availability target"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-pager-tool",
+      "category": "no-answer",
+      "search": {
+        "text": "which tool pages the Alpha on-call engineer"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-billing-language",
+      "category": "no-answer",
+      "search": {
+        "text": "what language is the Alpha billing worker written in"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-search-nodes",
+      "category": "no-answer",
+      "search": {
+        "text": "how many nodes run the Alpha search service"
+      },
+      "relevant": []
+    },
+    {
+      "id": "held3-none-backup-encryption",
+      "category": "no-answer",
+      "search": {
+        "text": "are Alpha database backups encrypted"
+      },
+      "relevant": []
+    }
+  ]
+}
