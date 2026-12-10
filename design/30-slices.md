@@ -4,6 +4,7 @@ S22 adds the owner-authorized portable workflow extension after the completed/re
 stages below: [contract, adapters and acceptance](40-portable-workflows.md).
 S27–S29 make a Git repository a read-only memory source: [design](45-git-memory-sources.md).
 S30–S33 re-plan Stage 5 for S26's cold recall latency: [design](46-cold-recall-latency.md).
+S34–S38 reopen vector and hybrid retrieval (4C) for the no-answer target: [design](48-hybrid-retrieval.md).
 
 Ordered riskiest assumption first. Each slice is one reviewable PR and leaves the system runnable. Each slice adds its scenarios to the shared conformance suite, and that suite runs against every adapter that exists at the time. Criterion ids are stable.
 
@@ -384,3 +385,68 @@ Acceptance:
   - S33.2 The full 58-case uncached gate with 1,000 fillers, native Codex and Claude Code hosts, installed doctor readiness and migration/rollback all pass against the built package.
   - S33.3 If cold p95 is still above 10,000 ms, a 90-decisions entry records the remaining gap and daily automatic recall stays opt-in. The limit is not changed.
 Out of scope: publication, personal ingestion, global installation cutover.
+
+## S34 — A third held-out set, written before any 4C candidate runs
+Status: todo
+Delivers: a clean confirmation set for S35 ([design](48-hybrid-retrieval.md)). `heldout.json` and `heldout-2.json` were reported in S18 and S21, and S35's candidates were shaped by their failures, so they no longer confirm on their own.
+Touches: eval (`eval/retrieval/heldout-3.json`, S17 lexical baseline on it); no product code
+Depends on: S17
+Acceptance:
+  - S34.1 `eval/retrieval/heldout-3.json` is committed in its own commit, over the existing corpus memories, with hand-written expected results: at least 20 no-answer, 15 paraphrase and 8 distractor questions. The no-answer questions include near misses: the right topic for the wrong project or person, and names that occur in the store in unrelated memories.
+  - S34.2 No embedding, reranking or new gate runs against it before it is committed. Only S17's lexical `retrieve` is scored on it, and that baseline is reported beside the existing sets.
+  - S34.3 The corpus, `heldout.json` and `heldout-2.json` are unchanged.
+  - S34.4 The PR lists every question with its expected result, for the owner to review before merge.
+Out of scope: embeddings; rerankers; changing any existing query set or bar.
+
+## S35 — Measure answerability candidates S18 and S21 did not try
+Status: todo
+Delivers: whether any untried ranking empties no-answer questions while keeping paraphrase recall, on four sets, before any product code. The result decides whether S36 to S38 are built or #32 closes with option (a) ([design](48-hybrid-retrieval.md), 90-decisions 2026-12-11).
+Touches: eval (`eval/embed/` on its pinned `@huggingface/transformers`; margin, veto and reranker runners; `eval/retrieval/hybrid.md`); design (90-decisions)
+Depends on: S34; the owner's approval of the model list and measured sizes
+Acceptance:
+  - S35.1 Before any download, the report lists each model with its revision, dtype and size, within 150 MiB on disk per model and 600 MiB in total (owner, 2026-12-11). `npm run eval -- --embed` and `--rerank` download only with `--allow-download`. `npm ci`, `npm test` and CI install no model package and load no model. No file under `src/` changes.
+  - S35.2 The grid is committed before any run: S18's candidate sources at depth 50; MiniLM and bge-small as reference rows; up to four larger embedders; the store-relative margin (cosine minus the mean of the query's similarities at ranks 11 to 50) on a fixed grid; the contradiction veto at θ ∈ {0.01, 0.05, 0.10}; rerankers above 100 MiB or quantized, at S21's thresholds; and the combinations in the design.
+  - S35.3 Every configuration is scored on the corpus, `heldout.json`, `heldout-2.json` and `heldout-3.json` with every S14 metric. Selection uses the corpus alone, by S18.4's order: among configurations meeting exact recall@5 = 1.0, recall@10 ≥ 0.90, paraphrase recall@10 ≥ 0.70, MRR ≥ 0.75, non-relevant in the top 10 ≤ 2, no-answer ≤ 20% and model time p95 ≤ 50 ms per query, the highest recall@10, then MRR, then the fewest non-relevant, then the smaller model.
+  - S35.4 Gate. It passes when a configuration qualifies under S35.3 and the chosen one meets no-answer ≤ 20%, recall@10 ≥ 0.90 and paraphrase recall@10 ≥ 0.70 on each held-out set. The S17.4 hard thresholds hold for every configuration on every set. A failed gate is reported as failed, with its values.
+  - S35.5 For each model the report gives size on disk, cold start, per-query model time p50 and p95, and document embedding throughput, with Node, OS and CPU.
+  - S35.6 A 90-decisions entry records the chosen configuration or the failed gate. With a failed gate, #32 is closed with option (a), the missed target is recorded as accepted, and S36 to S38 are retired unbuilt.
+Out of scope: product code; contract changes; hosted APIs; fine-tuning; LLM ranking; changing any query set or bar after a held-out score is seen.
+
+## S36 — Vectors stay in step with every record (SQLite)
+Status: todo
+Delivers: an optional embedder and a vector per current memory in the store's own database, kept fresh after every write and removed by purge, with no change to what `retrieve` returns yet.
+Touches: contracts (`Embedder` port, `StoreConfig.embedder`, `StoreStatus.vectors`, `syncVectors`); storage-sqlite (schema 5 `memory_vectors`, migration 5); embedder adapter on its own package export (chosen in S36 between `@huggingface/transformers` and ONNX Runtime directly) as an optional peer dependency; a deterministic hash embedder for tests; service (background indexer after commit); cli (`vectors sync`, model fetch); conformance; design (10-design, 20-contract)
+Depends on: S35 (gate passed)
+Acceptance:
+  - S36.1 Importing the root package does not load the embedder module or its dependency (test). The root package's `dependencies` are unchanged.
+  - S36.2 The model loads from the local cache only. Download happens only through the fetch command or `allowDownload: true`, and a test with networking blocked shows `retrieve` and writes never reach the network.
+  - S36.3 After create, update, supersede, archive, restore, tombstone and purge, and once sync has run, `memory_vectors` holds exactly one vector per current readable memory at its current revision for the configured model (conformance). A purge removes the memory's vectors in the same transaction.
+  - S36.4 Opening a schema 4 store migrates it to schema 5 forward-only with no vectors; sync fills them. Opening a store does not load the model.
+  - S36.5 Embedding never runs inside a write transaction. A write's latency with an embedder configured stays within the S17.6 write figure.
+  - S36.6 The report gives, per OS, the installed size of the optional dependency tree and of the chosen model, and the database size per 10,000 vectors.
+Out of scope: changing `retrieve`'s results; PostgreSQL; approximate indexes.
+
+## S37 — Hybrid `retrieve` with the rule S35 chose
+Status: todo
+Delivers: `retrieve` ranks by lexical and vector lists fused by RRF and returns only memories that pass S35's answerability gate, with an honest fallback to S17 lexical when no embedder is available.
+Touches: storage-sqlite (hybrid read: filters, both lists, fusion, gate, cursor); service and contract (`ranking`, `match.similarity`, `match.terms` may be empty, `retrieve.hybrid`, `cursor_needs_embedder`); http, mcp and cli (expose `ranking`); eval (product-path run); design (10-design, 20-contract)
+Depends on: S36
+Acceptance:
+  - S37.1 With no embedder configured, `retrieve` results, codes and order are identical to S17's on every query set and in every existing conformance scenario, and `ranking` is `{ method: 'lexical', reason: 'no_embedder' }`.
+  - S37.2 With the embedder, the product path reproduces S35's chosen figures on all four sets within 0.01, and every S35.4 bar holds.
+  - S37.3 A missing model answers lexically with `embedder_unavailable`; a query embedding over 1,000 ms answers lexically with `query_timeout`; a hybrid cursor without the embedder fails with `ValidationFailed`, `details.reason = "cursor_needs_embedder"`.
+  - S37.4 With the model warm and 10,000 filler memories, `retrieve` p95 ≤ 50 ms. The report gives 100,000 too, and the cold start of a one-shot CLI call.
+  - S37.5 `search` results, codes and order are unchanged (S17.7). `RetrieveResult` stays within 65,536 bytes.
+  - S37.6 With an embedder configured, hybrid is the default, with no per-query switch (owner, 2026-12-11).
+Out of scope: PostgreSQL; approximate indexes; a reranker unless S35 chose one.
+
+## S38 — Hybrid retrieve on PostgreSQL, or a recorded limitation
+Status: todo
+Delivers: the same vectors and hybrid rule on the PostgreSQL provider, declared only if it meets the bars there.
+Touches: storage-postgres (`bytea` vectors table, exact cosine in TypeScript, migration); conformance; eval (PostgreSQL run); design (10-design, 20-contract)
+Depends on: S37
+Acceptance:
+  - S38.1 The S36.3 freshness and purge scenarios pass on PostgreSQL.
+  - S38.2 The S35 rule run against PostgreSQL is scored on all four sets. `retrieve.hybrid` is declared only if every S35.4 bar holds; otherwise the provider does not declare it, answers lexically, and a limitation records why.
+  - S38.3 No PostgreSQL extension is required.
+Out of scope: `pgvector`; approximate indexes; Markdown storage.
