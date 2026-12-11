@@ -8,6 +8,7 @@ S34–S38 reopen vector and hybrid retrieval (4C) for the no-answer target: [des
 
 Ordered riskiest assumption first. Each slice is one reviewable PR and leaves the system runnable. Each slice adds its scenarios to the shared conformance suite, and that suite runs against every adapter that exists at the time. Criterion ids are stable.
 
+> S36, S37 and S38 were retired unbuilt on 2026-12-11: S35's gate failed, so #32 closed with option (a) and lexical `retrieve` stays (90-decisions). Their ids are not reused.
 > S33 was retired unbuilt on 2026-11-13: S31 and S32 failed their gates for Qwen, so the S30–S33 re-plan closed with daily automatic recall opt-in (90-decisions). Its id is not reused.
 > S19 and S20 were retired unbuilt on 2026-10-28, when Stage 5 closed with S17's `retrieve` after S21's gate failed (90-decisions). Their text is in `git show 7366e48:design/30-slices.md`. Their ids are not reused.
 
@@ -399,7 +400,7 @@ Acceptance:
 Out of scope: embeddings; rerankers; changing any existing query set or bar.
 
 ## S35 — Measure answerability candidates S18 and S21 did not try
-Status: todo
+Status: done
 Delivers: whether any untried ranking empties no-answer questions while keeping paraphrase recall, on four sets, before any product code. The result decides whether S36 to S38 are built or #32 closes with option (a) ([design](48-hybrid-retrieval.md), 90-decisions 2026-12-11).
 Touches: eval (`eval/embed/` on its pinned `@huggingface/transformers`; margin, veto and reranker runners; `eval/retrieval/hybrid.md`); design (90-decisions)
 Depends on: S34; the owner's approval of the model list and measured sizes
@@ -413,7 +414,7 @@ Acceptance:
 Out of scope: product code; contract changes; hosted APIs; fine-tuning; LLM ranking; changing any query set or bar after a held-out score is seen.
 
 ## S36 — Vectors stay in step with every record (SQLite)
-Status: todo
+Status: retired (S35 gate failed; 90-decisions 2026-12-11)
 Delivers: an optional embedder and a vector per current memory in the store's own database, kept fresh after every write and removed by purge, with no change to what `retrieve` returns yet.
 Touches: contracts (`Embedder` port, `StoreConfig.embedder`, `StoreStatus.vectors`, `syncVectors`); storage-sqlite (schema 5 `memory_vectors`, migration 5); embedder adapter on its own package export (chosen in S36 between `@huggingface/transformers` and ONNX Runtime directly) as an optional peer dependency; a deterministic hash embedder for tests; service (background indexer after commit); cli (`vectors sync`, model fetch); conformance; design (10-design, 20-contract)
 Depends on: S35 (gate passed)
@@ -427,7 +428,7 @@ Acceptance:
 Out of scope: changing `retrieve`'s results; PostgreSQL; approximate indexes.
 
 ## S37 — Hybrid `retrieve` with the rule S35 chose
-Status: todo
+Status: retired (S35 gate failed; 90-decisions 2026-12-11)
 Delivers: `retrieve` ranks by lexical and vector lists fused by RRF and returns only memories that pass S35's answerability gate, with an honest fallback to S17 lexical when no embedder is available.
 Touches: storage-sqlite (hybrid read: filters, both lists, fusion, gate, cursor); service and contract (`ranking`, `match.similarity`, `match.terms` may be empty, `retrieve.hybrid`, `cursor_needs_embedder`); http, mcp and cli (expose `ranking`); eval (product-path run); design (10-design, 20-contract)
 Depends on: S36
@@ -441,7 +442,7 @@ Acceptance:
 Out of scope: PostgreSQL; approximate indexes; a reranker unless S35 chose one.
 
 ## S38 — Hybrid retrieve on PostgreSQL, or a recorded limitation
-Status: todo
+Status: retired (S35 gate failed; 90-decisions 2026-12-11)
 Delivers: the same vectors and hybrid rule on the PostgreSQL provider, declared only if it meets the bars there.
 Touches: storage-postgres (`bytea` vectors table, exact cosine in TypeScript, migration); conformance; eval (PostgreSQL run); design (10-design, 20-contract)
 Depends on: S37

@@ -2,6 +2,27 @@
 
 Append-only. Newest at the top. The rejected alternatives are the point — without them, every future session relitigates the same choice.
 
+## 2026-12-11 — S35 gate failed: no untried ranking empties no-answer questions on the held-out sets; #32 closes with option (a), S36 to S38 retired unbuilt
+
+- **Context:** S35 scored the grid committed in `907fd3b` before any model ran: 7,224 configurations in 116 shapes over five sources at depth 50 (S17's list, any-word, vector, and both RRF fusions), the store-relative margin, the contradiction veto at θ ∈ {0.01, 0.05, 0.10} and `mixedbread-ai/mxbai-rerank-xsmall-v1` (q8) at S21's thresholds, with the four embedders of the entry below. Every configuration was scored on the corpus, `heldout.json`, `heldout-2.json` and `heldout-3.json`. Node 26.12.1, win32, i7-11850H. Report: `eval/retrieval/hybrid.md`; two full runs gave the same verdict and the same figures.
+- **Result:** the gate failed.
+  - No configuration meets every S35.3 corpus condition with the cost. The configuration named by S35.3's order is S17 with any word, veto off, mxbai ≥ 0.1: corpus recall@10 1, MRR 0.985, non-relevant 0.758, no-answer 0.250, model time p95 5,629 ms.
+  - Held-out, it fails every no-answer bar: `heldout.json` 1.000, `heldout-2.json` 0.615, `heldout-3.json` 0.875, against ≤ 0.20. `heldout-2.json` recall@10 is 0.667 and paraphrase recall@10 0.500.
+  - Among the configurations nearest to qualifying (one corpus condition failed), corpus no-answer reaches 0 only with the veto at θ 0.05 and the reranker ≥ 0.1, on any source; their one failure is the cost. Those configurations lose recall on every held-out set: `heldout.json` 0.722 with no-answer 0.750, `heldout-2.json` 0.524 to 0.571, `heldout-3.json` 0.556 to 0.593.
+  - Without the reranker, the nearest are arctic or bge-base on the any-word source at margin ≥ 0 (corpus recall@10 0.955 to 0.970, model time p95 under 9 ms) and the vector sources with the veto at θ 0.05 (corpus recall@10 0.939). Both keep corpus no-answer at 0.750 and held-out no-answer at 0.417 to 1.000.
+  - The larger embedders do lift recall: arctic on the any-word source reaches `heldout-3.json` recall@10 0.926 and paraphrase 0.882.
+  - The S17.4 hard thresholds hold for every configuration on every set.
+- **Cost finding:** the reranker's p95 is inflated by the corpus's large-content memory (`arch-overview`, about 187,000 characters). The tokenizer reads the whole text before cutting it to 512 tokens and pads every pair in the batch to the longest, so a batch holding that memory takes 5 to 17 s and one without it about 0.1 to 0.3 s. Cutting each document to 8,000 characters before scoring gives identical scores (checked). A scratch run of the same grid with the cut text and the cost set to 0 (not committed; it changes no method or bar) finds 15 configurations meeting every other corpus condition. S35.3's order chooses S17 with any word, veto θ 0.05, mxbai ≥ 0.1, which fails the gate: `heldout.json` recall@10 0.722 and no-answer 0.750; `heldout-2.json` recall@10 0.524, paraphrase 0.286 and no-answer 0.231; `heldout-3.json` recall@10 0.556, paraphrase 0.412 and no-answer 0.333. None of the 15 passes every held-out bar, and no eligible configuration of the 7,224 does, whatever its corpus scores. The cost does not decide the verdict. A product reranker would cut text before tokenizing.
+- **Consequence (S35.6):**
+  - #32 closes with option (a): lexical `retrieve` (S17's rule) stays, and its no-answer miss (0.500 on the corpus and `heldout.json`) is recorded as accepted.
+  - S36, S37 and S38 are retired unbuilt. Their ids are not reused. No product code, contract or dependency changed.
+  - The eval harness (`eval/embed/`, `eval/retrieval/hybrid.ts`, `--hybrid`) and the five pinned models stay as measurement tools; the models stay out of the repository and out of `npm ci`.
+- **Rejected:**
+  - Choosing the veto-and-reranker rows that empty corpus no-answer questions: they fail recall@10 and no-answer on every held-out set, and choosing on held-out scores breaks S35.3.
+  - Changing the grid, a bar or a held-out set after seeing the scores: forbidden by the stop rules of `48-hybrid-retrieval.md`.
+  - Re-running with a pre-truncating reranker as the committed method: it changes cost only, and the check above shows cost does not decide the verdict.
+- **Revisit:** a third round needs a new owner decision (the stop rules), for example a ranking with a learned no-answer signal or a different kind of candidate, measured on all four sets with its gate fixed before any run.
+
 ## 2026-12-11 — S35 model list: two reference rows, two larger embedders and one reranker, 517.4 MiB
 
 - **Context:** S35 depends on the owner's approval of the model list with measured sizes, within 150 MiB per model and 600 MiB in total (the entry below). Sizes were read from Hugging Face's file metadata at each pinned revision, with no weights downloaded: the ONNX file for the dtype plus `config.json`, `tokenizer.json`, `tokenizer_config.json` and `special_tokens_map.json`. The method reproduces S18's on-disk sizes for both reference models (86.9 and 127.6 MiB). `eval/embed/.cache/` is empty, so the reference rows count against the total. The seven candidates within the per-model ceiling come to 754.7 MiB.
