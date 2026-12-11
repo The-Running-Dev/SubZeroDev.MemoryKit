@@ -2,6 +2,28 @@
 
 Append-only. Newest at the top. The rejected alternatives are the point — without them, every future session relitigates the same choice.
 
+## 2026-12-11 — S35 model list: two reference rows, two larger embedders and one reranker, 517.4 MiB
+
+- **Context:** S35 depends on the owner's approval of the model list with measured sizes, within 150 MiB per model and 600 MiB in total (the entry below). Sizes were read from Hugging Face's file metadata at each pinned revision, with no weights downloaded: the ONNX file for the dtype plus `config.json`, `tokenizer.json`, `tokenizer_config.json` and `special_tokens_map.json`. The method reproduces S18's on-disk sizes for both reference models (86.9 and 127.6 MiB). `eval/embed/.cache/` is empty, so the reference rows count against the total. The seven candidates within the per-model ceiling come to 754.7 MiB.
+- **Chosen:** the owner approved this list:
+
+  | Role | Model | Revision | dtype | Size |
+  | --- | --- | --- | --- | --- |
+  | Reference | Xenova/all-MiniLM-L6-v2 | `751bff37182d3f1213fa05d7196b954e230abad9` | fp32 | 86.9 MiB |
+  | Reference | Xenova/bge-small-en-v1.5 | `ea104dacec62c0de699686887e3f920caeb4f3e3` | fp32 | 127.6 MiB |
+  | Embedder | Xenova/bge-base-en-v1.5 | `4d6cd88e18e51a5e020c2c305726d76ada9c03cf` | q8 | 105.7 MiB |
+  | Embedder | Snowflake/snowflake-arctic-embed-m-v1.5 | `e58a8f756156a1293d763f17e3aae643474e9b8a` | q8 | 105.7 MiB |
+  | Reranker | mixedbread-ai/mxbai-rerank-xsmall-v1 | `b5c6e9da73abc3711f593f705371cdbe9e0fe422` | q8 | 91.5 MiB |
+
+  The total is 517.4 MiB. The reference rows stay fp32 so they compare with S18. The larger embedders fit only as q8 (fp16 is 208.7 MiB), so their rows measure the quantized model. S35.1 measures every size again on disk after the download.
+- **Rejected:**
+  - `Xenova/bge-reranker-base`: 282.7 MiB quantized, over the 150 MiB ceiling (decision 2 of the entry below).
+  - `Xenova/gte-base` (q8, 105.7 MiB): over the total with the rows above, and the same BERT-base architecture and size as bge-base.
+  - `nomic-ai/nomic-embed-text-v1.5` (q8, 131.6 MiB): over the total with the rows above, the largest of the four, and it needs task prefixes on both queries and documents.
+  - Raising the total to about 755 MiB to measure all four embedders: the owner kept 600 MiB.
+  - Reference rows at q8 to make room: they would no longer compare with S18's fp32 rows.
+- **Revisit:** if a download's measured size differs from the figure above by enough to break either ceiling, that model is dropped and the owner is told before any run.
+
 ## 2026-12-11 — Retrieval reopened toward vector or hybrid ranking (4C), measurement first
 
 - **Context:** [issue #32](https://github.com/The-Running-Dev/SubZeroDev.MemoryKit/issues/32). Lexical `retrieve` returns something for 0.500 of the no-answer questions on the S14 corpus and on `heldout.json`, against S17.3's target of at most 20%. The stem de-duplication of 2026-12-10 left that figure unchanged. The owner chose option (b) of #32: a no-answer rate under 20% is required. That is the second condition of the Revisit line in the 2026-10-28 entry "S17 precision rule: share ≥ 0.5 and cut 0.35 without stopwords; the no-answer target is missed". The same condition fired once before, on 2026-10-28, and its measurements failed: S18 (MiniLM and bge-small vectors; best corpus no-answer 0.750) and S21 (two cross-encoders; best corpus no-answer 0.250). Stage 5 then closed with S17's `retrieve` and retired S19 and S20 (2026-10-28 entries "S18 gate failed", "S21 gate failed" and "Stage 5 closed with S17's `retrieve`").
