@@ -34,6 +34,7 @@ import {
 } from './fusion.ts';
 import {
   HELDOUT_2_FILE,
+  HELDOUT_FILE,
   TOP,
   buildStore,
   byCategory,
@@ -353,15 +354,19 @@ async function costs(
   };
 }
 
-// The corpus stored in dir, and its queries and both held-out sets gathered against it.
-export async function loadSets(dir: string): Promise<{ built: Built; sets: QuerySet[] }> {
+// The corpus stored in dir, and its queries and the held-out sets gathered against it: S18's
+// two unless others are named.
+export async function loadSets(
+  dir: string,
+  heldout: URL[] = [HELDOUT_FILE, HELDOUT_2_FILE]
+): Promise<{ built: Built; sets: QuerySet[] }> {
   const corpus = loadCorpus();
   const built = await buildStore(dir, corpus);
-  const sets: QuerySet[] = [
-    { name: 'corpus', gathered: await gather(dir, corpus) },
-    { name: 'heldout.json', gathered: await gather(dir, loadHeldout(corpus)) },
-    { name: 'heldout-2.json', gathered: await gather(dir, loadHeldout(corpus, HELDOUT_2_FILE)) },
-  ];
+  const sets: QuerySet[] = [{ name: 'corpus', gathered: await gather(dir, corpus) }];
+  for (const file of heldout) {
+    const name = file.pathname.split('/').at(-1)!;
+    sets.push({ name, gathered: await gather(dir, loadHeldout(corpus, file)) });
+  }
   return { built, sets };
 }
 

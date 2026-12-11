@@ -224,7 +224,7 @@ async function measureCosts(
   return { cold: null, scoring };
 }
 
-function coldStart(model: string, repeat: number): Timing {
+export function coldStart(model: string, repeat: number): Timing {
   const cold: number[] = [];
   for (let i = 0; i < repeat; i++) {
     const child = spawnSync(process.execPath, ['--no-warnings', COLD, model], {

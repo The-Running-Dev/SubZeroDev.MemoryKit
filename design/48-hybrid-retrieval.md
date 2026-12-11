@@ -5,6 +5,9 @@ no dependency. Owner decision, 2026-12-11: [issue #32](https://github.com/The-Ru
 option (b), and the five recommended choices at the end of this file. Slices S34 to S38 are in [30-slices.md](30-slices.md); the decision is the
 2026-12-11 entry in [90-decisions.md](90-decisions.md).
 
+Outcome (2026-12-11): S35's gate failed (`eval/retrieval/hybrid.md`). #32 closed with option (a),
+lexical `retrieve` stays, and S36 to S38 were retired unbuilt (90-decisions, "S35 gate failed").
+
 ## The problem, from the recorded runs
 
 S17's lexical `retrieve` meets every S14 target except one. It returns something for half the
