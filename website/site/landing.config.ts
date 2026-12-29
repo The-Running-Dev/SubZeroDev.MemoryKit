@@ -86,7 +86,7 @@ export default defineLandingPage({
       metadata: {
         title: "MemoryKit: durable, inspectable memory",
         description: "Memory for applications and AI agents: embedded, command line, HTTP and MCP.",
-        canonical: "https://memorykit.subzerodev.com/",
+        canonicalUrl: "https://memorykit.subzerodev.com/",
       },
     },
   ],
