@@ -1,0 +1,19 @@
+/* The docs use the landing page's accent. */
+:root {
+  --ifm-color-primary: #0b6b63;
+  --ifm-color-primary-dark: #0a6059;
+  --ifm-color-primary-darker: #095b54;
+  --ifm-color-primary-darkest: #084b45;
+  --ifm-color-primary-light: #0c766d;
+  --ifm-color-primary-lighter: #0d7b72;
+  --ifm-color-primary-lightest: #0f8b81;
+}
+[data-theme="dark"] {
+  --ifm-color-primary: #5fd0c4;
+  --ifm-color-primary-dark: #48c9bc;
+  --ifm-color-primary-darker: #3ec6b8;
+  --ifm-color-primary-darkest: #32a599;
+  --ifm-color-primary-light: #76d7cc;
+  --ifm-color-primary-lighter: #80dad0;
+  --ifm-color-primary-lightest: #a0e3dc;
+}
