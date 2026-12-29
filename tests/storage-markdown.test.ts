@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { describe, it } from 'node:test';
+import { describe, it, type TestContext } from 'node:test';
 import { initStore, openStore, openTokenStore } from '../src/sdk/index.ts';
 import { MarkdownStorage } from '../src/storage-markdown/index.ts';
 import { MemoryService } from '../src/service/index.ts';
@@ -57,6 +59,43 @@ it('serializes Markdown writes across processes and preserves Git revision histo
   } finally {
     await client.close();
   }
+});
+
+/** Makes each lock attempt fail with the code `next` returns; undefined lets the real mkdir run. */
+function failLock(t: TestContext, next: (attempt: number) => string | undefined): void {
+  const real = fs.mkdirSync;
+  let attempt = 0;
+  const mocked = t.mock.method(fs, 'mkdirSync', ((...args: Parameters<typeof real>) => {
+    const code = String(args[0]).endsWith('.lock') ? next(++attempt) : undefined;
+    if (code) throw Object.assign(new Error(`${code}: mkdir`), { code });
+    return real(...args);
+  }) as typeof real);
+  syncBuiltinESMExports();
+  t.after(() => {
+    mocked.mock.restore();
+    syncBuiltinESMExports();
+  });
+}
+
+const windowsOnly = { skip: process.platform !== 'win32' && 'Windows-only mkdir behaviour' };
+
+describe('Markdown lock errors', () => {
+  it('retries EPERM from a lock directory that is being removed', windowsOnly, async (t) => {
+    const storage = new MarkdownStorage({ path: tempDir() });
+    failLock(t, (attempt) => (attempt <= 3 ? 'EPERM' : undefined));
+    await storage.open();
+    await storage.close();
+  });
+  it('surfaces a lasting EPERM as a permission error, not as a busy store', async (t) => {
+    const storage = new MarkdownStorage({ path: tempDir(), busyTimeoutMs: 30 });
+    failLock(t, () => 'EPERM');
+    await assert.rejects(storage.open(), { code: 'EPERM' });
+  });
+  it('reports a busy store when EPERM follows a held lock', windowsOnly, async (t) => {
+    const storage = new MarkdownStorage({ path: tempDir(), busyTimeoutMs: 30 });
+    failLock(t, (attempt) => (attempt === 1 ? 'EEXIST' : 'EPERM'));
+    await assert.rejects(storage.open(), StoreBusyError);
+  });
 });
 
 describe('managed Markdown storage', () => {
