@@ -47,3 +47,7 @@ node_modules/
 .npm/
 .next/
 out/
+
+# Website
+website/.docusaurus/
+website/site/dist/
