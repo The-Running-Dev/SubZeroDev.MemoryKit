@@ -75,14 +75,21 @@ export class MarkdownStorage extends StateStorage {
   private async lock<T>(fn: () => Promise<T>): Promise<T> {
     const lock = join(this.path, '.lock');
     const started = Date.now();
+    let contended = false;
     for (;;) {
       try {
         mkdirSync(lock);
         break;
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-        if (Date.now() - started >= this.timeout)
+        const { code } = e as NodeJS.ErrnoException;
+        // Windows can answer EPERM while the previous holder's lock directory is being removed.
+        if (code === 'EEXIST') contended = true;
+        else if (code !== 'EPERM' || process.platform !== 'win32') throw e;
+        if (Date.now() - started >= this.timeout) {
+          // EPERM without the lock ever having been seen is a real permission error.
+          if (!contended) throw e;
           throw new StoreBusyError('The Markdown store is locked', { timeoutMs: this.timeout });
+        }
         await setTimeout(10);
       }
     }
